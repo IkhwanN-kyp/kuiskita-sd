@@ -14,7 +14,7 @@ function Practice({surah,profile,mentor,token,setToken}){
     try {return JSON.parse(localStorage.getItem(markerKey)) || [];} catch {return [];}
   }), [speed,rate]=useState(1);
   useEffect(()=>{try{localStorage.setItem(markerKey,JSON.stringify(marks));}catch{}},[marks,markerKey]);
-  const [published,setPublished]=useState([]), [loaded,setLoaded]=useState(false), [saving,setSaving]=useState(false);
+  const [published,setPublished]=useState([]), [saving,setSaving]=useState(false);
   const version=useRef(undefined);
   useEffect(()=>{
     let alive=true;
@@ -25,7 +25,7 @@ function Practice({surah,profile,mentor,token,setToken}){
         if(data.times && !validTimes(data.times,surah.verses.length))throw Error("Data penanda tidak valid.");
         version.current=data.sha;
         setPublished(data.times??[]);
-        setLoaded(true);
+
       }catch(error){if(alive)say(error.message);}
     }
     refresh();
@@ -33,10 +33,22 @@ function Practice({surah,profile,mentor,token,setToken}){
     return ()=>{alive=false;window.removeEventListener("focus",refresh);};
   },[surah,mentor]);
   async function publish(times){
-    if(!loaded||!token||saving)return;
-    setSaving(true);
-    try{version.current=await publishTimes(surah.number,times,token,version.current);setPublished(times);say("Terbit! Murid bisa memakai surat ini sekarang.");}
-    catch(error){say(error.message);}
+    if(saving)return;
+    if(!validTimes(times,surah.verses.length)){say("Lengkapi tanda akhir semua ayat sebelum menerbitkan.");return;}
+    if(!token){say("Masukkan token di kolom Akses publikasi guru, lalu tekan Terbitkan lagi.");document.getElementById("mentor-token")?.focus();return;}
+    setSaving(true);say("Memeriksa data surat di GitHub…");
+    try{
+      const current=await readTimes(surah.number,token);
+      if(JSON.stringify(current.times)!==JSON.stringify(times)){
+        if(current.sha && current.sha!==version.current){
+          version.current=current.sha;setPublished(current.times);
+          say("Surat sudah diperbarui. Tekan Terbitkan lagi jika ingin mengganti tanda bersama dengan draf ini.");return;
+        }
+        version.current=await publishTimes(surah.number,times,token,current.sha);
+      }else version.current=current.sha;
+      setPublished(times);say("Terbit! Murid bisa memakai surat ini sekarang.");
+    }
+    catch(error){say(error instanceof TypeError?"GitHub tidak terhubung. Draf tersimpan. Periksa internet dan tekan Terbitkan lagi.":error.message);}
     finally{setSaving(false);}
   }
   function markEnd(){
@@ -113,12 +125,12 @@ function Practice({surah,profile,mentor,token,setToken}){
   const bestKey="kuiskita-tahfidz:"+profile.id+":"+surah.number;
   let best=0;try{best=Number(localStorage.getItem(bestKey))||0;}catch{}
   const json=JSON.stringify(surah.verses.map((v,i)=>({...v,...marks[i]})),null,2);
-    if(mentor) return <article className="question early-card"><h2>Penanda waktu guru</h2><label>Akses publikasi guru <input type="password" autoComplete="off" placeholder="Token GitHub guru" value={token} onChange={e=>setToken(e.target.value.trim())}/></label><p>Gunakan token GitHub khusus kuiskita-sd dengan izin Contents baca dan tulis. Token hanya dipakai selama halaman ini terbuka. Dengan akses ini, tanda terakhir otomatis menerbitkan surat untuk semua murid.</p><p>Putar audio dan tandai akhir setiap ayat. Jika ada pembuka, tandai awal ayat pertama setelah pembuka.</p>
+    if(mentor) return <article className="question early-card"><h2>Penanda waktu guru</h2><label>Akses publikasi guru <input id="mentor-token" type="password" autoComplete="off" placeholder="Token GitHub guru" value={token} onChange={e=>setToken(e.target.value.trim())}/></label><p>Gunakan token GitHub khusus kuiskita-sd dengan izin Contents baca dan tulis. Token hanya dipakai selama halaman ini terbuka. Dengan akses ini, tanda terakhir otomatis menerbitkan surat untuk semua murid.</p><p>Putar audio dan tandai akhir setiap ayat. Jika ada pembuka, tandai awal ayat pertama setelah pembuka.</p>
     {surah.verses[marks.length] ? <><h3>Ayat {marks.length+1} dari {surah.verses.length}</h3><p className="early-glyph arabic" dir="rtl" lang="ar">{surah.verses[marks.length].text}</p></> : <p>Semua ayat sudah ditandai.</p>}
     <audio style={{width:"100%"}} controls ref={tagPlayer} src={surah.audio} onLoadedMetadata={e=>{e.currentTarget.currentTime=marks.at(-1)?.endTime??0;}}/>
     <button disabled={marks.length>0} onClick={()=>setFirstStart(tagPlayer.current.currentTime)}>Tandai awal ayat pertama ({firstStart.toFixed(1)} dtk)</button>
     <div className="early-controls"><button disabled={marks.length===surah.verses.length} onClick={markEnd}>Tandai Akhir Ayat ({marks.length}/{surah.verses.length})</button>
-    <button disabled={saving} onClick={()=>mark(marks.slice(0,-1))}>Batalkan tanda terakhir</button><button onClick={async()=>{try{await navigator.clipboard.writeText(json);say("JSON tersalin.");}catch{say("Salin teks dari kotak JSON.");}}}>Copy JSON</button></div>{validTimes(marks,surah.verses.length)&&<button className="primary" disabled={!token||!loaded||saving} onClick={()=>publish(marks)}>{saving?"Menerbitkan…":"Terbitkan untuk semua murid"}</button>}<p>{published.length?"Surat terbit dan tersedia untuk murid.":"Draf tersimpan di perangkat ini."}</p><textarea readOnly aria-label="JSON ayat" value={json}/><p role="status">{message}</p></article>;
+    <button disabled={saving} onClick={()=>mark(marks.slice(0,-1))}>Batalkan tanda terakhir</button><button onClick={async()=>{try{await navigator.clipboard.writeText(json);say("JSON tersalin.");}catch{say("Salin teks dari kotak JSON.");}}}>Copy JSON</button></div><button className="primary" disabled={saving} onClick={()=>publish(marks)}>{saving?"Menerbitkan…":"Terbitkan untuk semua murid"}</button><p role="status">{message}</p><p>{published.length?"Surat terbit dan tersedia untuk murid.":"Draf tersimpan di perangkat ini."}</p><textarea readOnly aria-label="JSON ayat" value={json}/></article>;
   return <article className="question early-card"><p>{surah.meaning} · {surah.verses.length} ayat {best>0&&(" · Rekor "+"★".repeat(best))}</p>
     <audio ref={audio} src={surah.audio} controls preload="metadata" style={{width:"100%"}} onTimeUpdate={()=>{
       const player=audio.current;if(end.current!==null && player.currentTime>=end.current){player.pause();player.currentTime=end.current;end.current=null;}
