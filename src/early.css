@@ -47,3 +47,8 @@
   .homebtn { padding-inline: 10px; }
   .early-card { padding-inline: 15px; }
 }
+.ummi-dialog { position:fixed; inset:0; margin:auto; width:min(92vw,580px); max-height:85vh; overflow:auto; z-index:5; padding:24px; border:2px solid #405143; border-radius:18px; box-shadow:0 0 0 100vmax #25352d77; }
+.ummi-dialog textarea,.ummi-dialog audio {width:100%}
+.ummi-dialog .stars {animation:ummi-pop .4s ease-out}
+@keyframes ummi-pop {from {transform:scale(.7)} to {transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.ummi-dialog .stars{animation:none}}

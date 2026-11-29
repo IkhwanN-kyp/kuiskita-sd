@@ -1,5 +1,155 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "framework": "vite"
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/audio/ummi/114-an-nas.mp3",
+      "destination": "/api/quran-audio?id=1WV2nbtHBTWyrh1To26mB9vJoScroI1uy"
+    },
+    {
+      "source": "/audio/ummi/113-al-falaq.mp3",
+      "destination": "/api/quran-audio?id=1Pv1b6tapOV5LmIsaIq0RKMs52HLbdQ4s"
+    },
+    {
+      "source": "/audio/ummi/112-al-ikhlas.mp3",
+      "destination": "/api/quran-audio?id=1K7N6pmMMlnPwO76K-6W5b5Zen0C_yJlK"
+    },
+    {
+      "source": "/audio/ummi/111-al-masad.mp3",
+      "destination": "/api/quran-audio?id=1maYRWvvn1Q66Lo8BKEv-BvVfrXiVTBLg"
+    },
+    {
+      "source": "/audio/ummi/110-an-nasr.mp3",
+      "destination": "/api/quran-audio?id=1t-8C_VLEOZaHY5Dqh96urMaG1IeAuxwM"
+    },
+    {
+      "source": "/audio/ummi/109-al-kafirun.mp3",
+      "destination": "/api/quran-audio?id=1eE08COMeh6C1cxVlIQjE6lHG6viMHmoN"
+    },
+    {
+      "source": "/audio/ummi/108-al-kawthar.mp3",
+      "destination": "/api/quran-audio?id=10tQJgbK4bcNF6zJUIGQ2vT9hecsGDunZ"
+    },
+    {
+      "source": "/audio/ummi/107-al-maun.mp3",
+      "destination": "/api/quran-audio?id=1OIUI5RU-b7mExOkE5OjmetBCqsBfEosf"
+    },
+    {
+      "source": "/audio/ummi/106-quraysh.mp3",
+      "destination": "/api/quran-audio?id=1qk6E0Nr0eDZ1DNKvCUdTa-HYBnYF6zV0"
+    },
+    {
+      "source": "/audio/ummi/105-al-fil.mp3",
+      "destination": "/api/quran-audio?id=1eGEnYyGPRNmYipGsZ_2cGBUtHN8NzjK5"
+    },
+    {
+      "source": "/audio/ummi/104-al-humazah.mp3",
+      "destination": "/api/quran-audio?id=1SIS4ojgxUSK-U6u0zzTk2lXX3ugHeyOo"
+    },
+    {
+      "source": "/audio/ummi/103-al-asr.mp3",
+      "destination": "/api/quran-audio?id=11eL3AdY6rJFhvE3mzNhwzQs0rpE9B3UO"
+    },
+    {
+      "source": "/audio/ummi/102-at-takathur.mp3",
+      "destination": "/api/quran-audio?id=1es8Xxgabk7VvTf9L8RxiBgE46iZavmeV"
+    },
+    {
+      "source": "/audio/ummi/101-al-qariah.mp3",
+      "destination": "/api/quran-audio?id=116TdeUEUR6LYsfgF35d8yvs_PqYyLjvf"
+    },
+    {
+      "source": "/audio/ummi/100-al-adiyat.mp3",
+      "destination": "/api/quran-audio?id=1HfJiqUf6GYCr-jrOwMTw9_Ub2ZM0h4aa"
+    },
+    {
+      "source": "/audio/ummi/99-az-zalzalah.mp3",
+      "destination": "/api/quran-audio?id=1YxPo9xWJf1L1OYK_sp96xJPhfFjBOhqr"
+    },
+    {
+      "source": "/audio/ummi/98-al-bayyinah.mp3",
+      "destination": "/api/quran-audio?id=1NI7rpDf0xJlaJL2hZ0wR-GYZQwGFmWrF"
+    },
+    {
+      "source": "/audio/ummi/97-al-qadr.mp3",
+      "destination": "/api/quran-audio?id=1NPL4sAwnmZBtwr6est6i4gr4CN0mU-44"
+    },
+    {
+      "source": "/audio/ummi/96-al-alaq.mp3",
+      "destination": "/api/quran-audio?id=1myLc_05ctUfv1v7PprCCcDBRTIXxWWYM"
+    },
+    {
+      "source": "/audio/ummi/95-at-tin.mp3",
+      "destination": "/api/quran-audio?id=1QVJve05FayMKERtJHIKjQue4YtVqQhiA"
+    },
+    {
+      "source": "/audio/ummi/94-ash-sharh.mp3",
+      "destination": "/api/quran-audio?id=1HgC3NcI9Bz44iqo1vul_e6AXT5PCFKao"
+    },
+    {
+      "source": "/audio/ummi/93-ad-duhaa.mp3",
+      "destination": "/api/quran-audio?id=152ADiqYAP2OaqLcmWUA6-T10U_dNIQDx"
+    },
+    {
+      "source": "/audio/ummi/92-al-layl.mp3",
+      "destination": "/api/quran-audio?id=1NtwZFoyQVDZajZcOZs9ky39w1rD69KU4"
+    },
+    {
+      "source": "/audio/ummi/91-ash-shams.mp3",
+      "destination": "/api/quran-audio?id=1ARTmTn0mXJfOqI9yT-E82QARyBugg8mS"
+    },
+    {
+      "source": "/audio/ummi/90-al-balad.mp3",
+      "destination": "/api/quran-audio?id=1aUsRadu-JqVc9DTYqhwtBRLRRpAOcs5A"
+    },
+    {
+      "source": "/audio/ummi/89-al-fajr.mp3",
+      "destination": "/api/quran-audio?id=1glrTdc0CptXQM___QVIbFo1l-xTp3m2v"
+    },
+    {
+      "source": "/audio/ummi/88-al-ghashiyah.mp3",
+      "destination": "/api/quran-audio?id=1KKUW09ZzmmnjpJqa3CrQiujPV5Tm-CaD"
+    },
+    {
+      "source": "/audio/ummi/87-al-ala.mp3",
+      "destination": "/api/quran-audio?id=1CCXcbtxICBhqDEHnzSEFxTvwkhuOHD2U"
+    },
+    {
+      "source": "/audio/ummi/86-at-tariq.mp3",
+      "destination": "/api/quran-audio?id=1php_gIFq78qSfGAwv5EdRQnOTibvhaKu"
+    },
+    {
+      "source": "/audio/ummi/85-al-buruj.mp3",
+      "destination": "/api/quran-audio?id=1molDk0EWa_mdWmfQjBwWAjG6WLvYvzIp"
+    },
+    {
+      "source": "/audio/ummi/84-al-inshiqaq.mp3",
+      "destination": "/api/quran-audio?id=1YE5bS9kBocmwOGBJCPbcj15TjDFsYSyW"
+    },
+    {
+      "source": "/audio/ummi/83-al-mutaffifin.mp3",
+      "destination": "/api/quran-audio?id=1oTDZEg68g54tJZ6Gn-dL6UbomcBnqnow"
+    },
+    {
+      "source": "/audio/ummi/82-al-infitar.mp3",
+      "destination": "/api/quran-audio?id=1RzzjbM2u5KUsTbkI6O_TVAB1pmjoZ8Tg"
+    },
+    {
+      "source": "/audio/ummi/81-at-takwir.mp3",
+      "destination": "/api/quran-audio?id=1S-Yiuhk3LM9xua3Royk1rQqG70jM9lB5"
+    },
+    {
+      "source": "/audio/ummi/80-abasa.mp3",
+      "destination": "/api/quran-audio?id=1Kt5kLhE8Wr_l2qbQxDYweQdBLS4-411I"
+    },
+    {
+      "source": "/audio/ummi/79-an-naziat.mp3",
+      "destination": "/api/quran-audio?id=1yHOUlStC2re94TnDx9URsk0EBG1ZW9iT"
+    },
+    {
+      "source": "/audio/ummi/78-an-naba.mp3",
+      "destination": "/api/quran-audio?id=1MJmSOPlGfQ1ntm-3LxuRuCPWuHzk5pi9"
+    }
+  ]
 }

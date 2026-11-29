@@ -1,0 +1,131 @@
+import StarRecap from "./StarRecap";
+import React,{useEffect,useRef,useState} from "react";
+import {tahfidzData} from "../data/tahfidzData";
+import {matchVerse} from "../utils/quranMatcher";
+
+import {validTimes,readTimes,publishTimes} from "../utils/sharedTimings";
+
+function Practice({surah,profile,mentor,token,setToken}){
+  const [index,verseAt]=useState(0), [exam,setExam]=useState(false);
+  const [count,reveal]=useState(0), [peek,setPeek]=useState(false), [message,say]=useState("");
+  const [active,mic]=useState(false), [help,assist]=useState(new Set()), [stars,finish]=useState(0);
+  const markerKey="kuiskita-ummi-times:"+surah.number;
+  const [marks,mark]=useState(()=>{
+    try {return JSON.parse(localStorage.getItem(markerKey)) || [];} catch {return [];}
+  }), [speed,rate]=useState(1);
+  useEffect(()=>{try{localStorage.setItem(markerKey,JSON.stringify(marks));}catch{}},[marks,markerKey]);
+  const [published,setPublished]=useState([]), [loaded,setLoaded]=useState(false), [saving,setSaving]=useState(false);
+  const version=useRef(undefined);
+  useEffect(()=>{
+    let alive=true;
+    async function refresh(){
+      try{
+        const data=await readTimes(surah.number);
+        if(!alive)return;
+        if(data.times && !validTimes(data.times,surah.verses.length))throw Error("Data penanda tidak valid.");
+        version.current=data.sha;
+        setPublished(data.times??[]);
+        setLoaded(true);
+      }catch(error){if(alive)say(error.message);}
+    }
+    refresh();
+    if(!mentor)window.addEventListener("focus",refresh);
+    return ()=>{alive=false;window.removeEventListener("focus",refresh);};
+  },[surah,mentor]);
+  async function publish(times){
+    if(!loaded||!token||saving)return;
+    setSaving(true);
+    try{version.current=await publishTimes(surah.number,times,token,version.current);setPublished(times);say("Terbit! Murid bisa memakai surat ini sekarang.");}
+    catch(error){say(error.message);}
+    finally{setSaving(false);}
+  }
+  function markEnd(){
+    const startTime=marks.at(-1)?.endTime??firstStart;
+    const endTime=Number(tagPlayer.current.currentTime.toFixed(3));
+    if(endTime<=startTime){say("Putar audio melewati penanda sebelumnya.");return;}
+    const updated=[...marks,{startTime,endTime}];
+    mark(updated);
+    if(validTimes(updated,surah.verses.length))publish(updated);
+  }
+  const tagPlayer=useRef(null), [firstStart,setFirstStart]=useState(0);
+  const audio=useRef(null), end=useRef(null), recognition=useRef(null);
+  const verse=surah.verses[index],words=verse.text.split(/\s+/);
+  const Speech=window.SpeechRecognition || window.webkitSpeechRecognition;
+  const times=published[index] || marks[index] || verse;
+  const ready=Number.isFinite(times.startTime)&&times.endTime>times.startTime;
+  function stop(){
+    const r=recognition.current;
+    if(r){recognition.current=null;r.abort();}
+    mic(false);
+  }
+  useEffect(()=>()=>{if(recognition.current){const r=recognition.current;recognition.current=null;r.abort();}},[]);
+  function reset(){
+    stop();audio.current?.pause();end.current=null;reveal(0);setPeek(false);say("");
+  }
+  function helped(){assist(old=>new Set([...old,index]));}
+  function listen(){
+    stop();audio.current.pause();setPeek(false);say("");
+    const r=new Speech();recognition.current=r;
+    r.lang="ar-SA";r.continuous=true;r.interimResults=true;
+    let base=count;
+    r.onresult=e=>{
+      if(recognition.current!==r)return;
+      let preview=base;
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const hit=matchVerse(words,e.results[i][0].transcript,preview);
+        preview=hit.currentWordIndex;
+        if(e.results[i].isFinal)base=preview;
+        say(hit.retry?"Yuk ulangi dari kata yang belum terbuka.":"");
+        if(hit.retry&&e.results[i].isFinal)helped();
+      }
+      reveal(preview);
+      if(base===words.length)stop();
+    };
+    r.onerror=()=>{if(recognition.current===r){stop();say("Mikrofon belum bisa menyimak. Coba lagi atau buka kata secara manual.");}};
+    r.onend=()=>{if(recognition.current===r){recognition.current=null;mic(false);reveal(base);}};
+    try{r.start();mic(true);}catch{stop();say("Gunakan tombol Buka satu kata.");}
+  }
+  async function play(segment){
+    stop();const player=audio.current;end.current=segment?times.endTime:null;
+    player.currentTime=segment?times.startTime:0;player.playbackRate=speed;
+    try{await player.play();}catch{say("Audio belum bisa diputar.");}
+  }
+  function next(){
+    if(index+1<surah.verses.length){reset();verseAt(index+1);return;}
+    const n=Math.max(1,3-Math.ceil(2*help.size/surah.verses.length));
+    stop();finish(n);
+    try{localStorage.setItem(bestKey,String(Math.max(best,n)));}catch{}
+  }
+  const bestKey="kuiskita-tahfidz:"+profile.id+":"+surah.number;
+  let best=0;try{best=Number(localStorage.getItem(bestKey))||0;}catch{}
+  const json=JSON.stringify(surah.verses.map((v,i)=>({...v,...marks[i]})),null,2);
+    if(mentor) return <article className="question early-card"><h2>Penanda waktu guru</h2><label>Akses publikasi guru <input type="password" autoComplete="off" placeholder="Token GitHub guru" value={token} onChange={e=>setToken(e.target.value.trim())}/></label><p>Gunakan token GitHub khusus kuiskita-sd dengan izin Contents baca dan tulis. Token hanya dipakai selama halaman ini terbuka. Dengan akses ini, tanda terakhir otomatis menerbitkan surat untuk semua murid.</p><p>Putar audio dan tandai akhir setiap ayat. Jika ada pembuka, tandai awal ayat pertama setelah pembuka.</p>
+    {surah.verses[marks.length] ? <><h3>Ayat {marks.length+1} dari {surah.verses.length}</h3><p className="early-glyph arabic" dir="rtl" lang="ar">{surah.verses[marks.length].text}</p></> : <p>Semua ayat sudah ditandai.</p>}
+    <audio style={{width:"100%"}} controls ref={tagPlayer} src={surah.audio} onLoadedMetadata={e=>{e.currentTarget.currentTime=marks.at(-1)?.endTime??0;}}/>
+    <button disabled={marks.length>0} onClick={()=>setFirstStart(tagPlayer.current.currentTime)}>Tandai awal ayat pertama ({firstStart.toFixed(1)} dtk)</button>
+    <div className="early-controls"><button disabled={marks.length===surah.verses.length} onClick={markEnd}>Tandai Akhir Ayat ({marks.length}/{surah.verses.length})</button>
+    <button disabled={saving} onClick={()=>mark(marks.slice(0,-1))}>Batalkan tanda terakhir</button><button onClick={async()=>{try{await navigator.clipboard.writeText(json);say("JSON tersalin.");}catch{say("Salin teks dari kotak JSON.");}}}>Copy JSON</button></div>{validTimes(marks,surah.verses.length)&&<button className="primary" disabled={!token||!loaded||saving} onClick={()=>publish(marks)}>{saving?"Menerbitkan…":"Terbitkan untuk semua murid"}</button>}<p>{published.length?"Surat terbit dan tersedia untuk murid.":"Draf tersimpan di perangkat ini."}</p><textarea readOnly aria-label="JSON ayat" value={json}/><p role="status">{message}</p></article>;
+  return <article className="question early-card"><p>{surah.meaning} · {surah.verses.length} ayat {best>0&&(" · Rekor "+"★".repeat(best))}</p>
+    <audio ref={audio} src={surah.audio} controls preload="metadata" style={{width:"100%"}} onTimeUpdate={()=>{
+      const player=audio.current;if(end.current!==null && player.currentTime>=end.current){player.pause();player.currentTime=end.current;end.current=null;}
+    }}/>
+    <div className="early-controls"><button onClick={()=>play(false)}>Putar Satu Surat Penuh</button>
+    <label>Kecepatan <select value={speed} onChange={e=>{rate(+e.target.value);audio.current.playbackRate=+e.target.value;}}><option value="1">1×</option><option value="0.75">0.75×</option></select></label>
+    </div>
+    <div className="early-controls">{["Talaqqi · Dengar & Tirukan","Uji Hafalan"].map((label,i)=><button key={label} aria-pressed={exam===Boolean(i)} onClick={()=>{reset();verseAt(0);assist(new Set());setExam(Boolean(i));}}>{label}</button>)}</div>
+    <h2>Ayat {index+1}</h2><div className="early-glyph arabic" dir="rtl" lang="ar">{words.map((word,i)=><React.Fragment key={i}><span style={{color:exam&&i<count?"#28663c":undefined,background:message&&exam&&i===count?"#ffe59d":undefined}}>{!exam||peek||i<count?word:"•••"}</span>{" "}</React.Fragment>)}</div>
+    <div className="early-controls"><button disabled={!ready} onClick={()=>play(true)}>Dengar Ayat</button>
+    {exam&&<>{Speech&&<button disabled={count===words.length} aria-pressed={active} onClick={active?stop:listen}>{active?"🔴 Akhiri menyimak":"🎙 Mulai menyimak"}</button>}
+    <button onClick={()=>{stop();helped();setPeek(!peek);}}>Intip Ayat</button><button disabled={count===words.length} onClick={()=>{stop();helped();reveal(count+1);}}>Buka satu kata</button></>}
+    <button disabled={exam&&(count!==words.length||active)} onClick={exam?next:()=>{reset();verseAt((index+1)%surah.verses.length);}}>{exam&&index+1===surah.verses.length?"Rekap bintang":"Ayat berikutnya →"}</button></div>
+    {!ready&&<p>Guru dapat menandai batas ayat di tab Guru / Mentor. Audio surat lengkap sudah tersedia.</p>}
+    {exam&&!Speech&&<p>Browser ini belum bisa menyimak suara. Ketuk Buka satu kata sambil membaca.</p>}
+    <p role="status">{message}</p>
+    {stars>0&&<dialog open className="ummi-dialog result"><h2>Surat {surah.name} selesai!</h2><StarRecap stars={stars}/><p>{stars} bintang · {surah.verses.length-help.size} ayat tanpa bantuan</p><button className="primary" onClick={()=>{reset();verseAt(0);assist(new Set());finish(0);}}>Latihan lagi</button></dialog>}
+  </article>;
+}
+export default function TahfidzUmmi({profile}){
+  const [number,choose]=useState(114);
+  const [mentor,setMentor]=useState(false), [token,setToken]=useState("");
+  return <section className="early"><h1>Tahfidz Ummi (Hafalan Al-Qur'an)</h1><nav className="early-controls" aria-label="Ruang Tahfidz"><button aria-pressed={!mentor} onClick={()=>setMentor(false)}>Latihan siswa</button><button aria-pressed={mentor} onClick={()=>setMentor(true)}>Guru / Mentor</button></nav><label>Pilih surat <select value={number} onChange={e=>choose(+e.target.value)}>{tahfidzData.map(s=><option key={s.number} value={s.number}>{s.number}. {s.name}</option>)}</select></label><Practice key={number+":"+mentor} mentor={mentor} token={token} setToken={setToken} surah={tahfidzData.find(s=>s.number===number)} profile={profile}/></section>;
+}
