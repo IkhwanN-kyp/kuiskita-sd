@@ -65,6 +65,18 @@ function Practice({surah,profile,mentor,token,setToken}){
   const Speech=window.SpeechRecognition || window.webkitSpeechRecognition;
   const times=published[index] || marks[index] || verse;
   const ready=Number.isFinite(times.startTime)&&times.endTime>times.startTime;
+  const starKey="kuiskita-ayat-stars:"+profile.id+":"+surah.number;
+  const [earned,setEarned]=useState(()=>{
+    try{return new Set(JSON.parse(localStorage.getItem(starKey))||[]);}catch{return new Set();}
+  });
+  const confirmed=useRef(0);
+  const [heard,setHeard]=useState("");
+  function award(){
+    const updated=new Set([...earned,index]);
+    setEarned(updated);
+    try{localStorage.setItem(starKey,JSON.stringify([...updated]));}catch{}
+    say("⭐ Ayat "+(index+1)+" berhasil dibaca!");
+  }
   function stop(){
     const r=recognition.current;
     if(r){recognition.current=null;r.abort();}
@@ -72,26 +84,28 @@ function Practice({surah,profile,mentor,token,setToken}){
   }
   useEffect(()=>()=>{if(recognition.current){const r=recognition.current;recognition.current=null;r.abort();}},[]);
   function reset(){
-    stop();audio.current?.pause();end.current=null;reveal(0);setPeek(false);say("");
+    stop();audio.current?.pause();end.current=null;confirmed.current=0;setHeard("");reveal(0);setPeek(false);say("");
   }
   function helped(){assist(old=>new Set([...old,index]));}
   function listen(){
     stop();audio.current.pause();setPeek(false);say("");
     const r=new Speech();recognition.current=r;
     r.lang="ar-SA";r.continuous=true;r.interimResults=true;
-    let base=count;
+    const start=confirmed.current;
+    let base=start;
+    reveal(start);
     r.onresult=e=>{
       if(recognition.current!==r)return;
-      let preview=base;
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        const hit=matchVerse(words,e.results[i][0].transcript,preview);
-        preview=hit.currentWordIndex;
-        if(e.results[i].isFinal)base=preview;
-        say(hit.retry?"Yuk ulangi dari kata yang belum terbuka.":"");
-        if(hit.retry&&e.results[i].isFinal)helped();
-      }
-      reveal(preview);
-      if(base===words.length)stop();
+      const results=Array.from(e.results);
+      const transcript=results.map(result=>result[0].transcript).join(" ");
+      const finalText=results.filter(result=>result.isFinal).map(result=>result[0].transcript).join(" ");
+      const finalHit=matchVerse(words,finalText,start);
+      const preview=matchVerse(words,transcript,start);
+      base=finalHit.currentWordIndex;
+      confirmed.current=base;
+      setHeard(transcript);reveal(preview.currentWordIndex);
+      say(preview.retry?"Coba ulang kata yang belum terbuka.":"");
+      if(base===words.length){stop();award();}
     };
     r.onerror=event=>{
       if(recognition.current!==r)return;
@@ -139,9 +153,9 @@ function Practice({surah,profile,mentor,token,setToken}){
     <label>Kecepatan <select value={speed} onChange={e=>{rate(+e.target.value);audio.current.playbackRate=+e.target.value;}}><option value="1">1×</option><option value="0.75">0.75×</option></select></label>
     </div>
     <div className="early-controls">{["Talaqqi · Dengar & Tirukan","Uji Hafalan"].map((label,i)=><button key={label} aria-pressed={exam===Boolean(i)} onClick={()=>{reset();verseAt(0);assist(new Set());setExam(Boolean(i));}}>{label}</button>)}</div>
-    <h2>Ayat {index+1}</h2><div className="early-glyph arabic" dir="rtl" lang="ar">{words.map((word,i)=><React.Fragment key={i}><span style={{color:exam&&i<count?"#28663c":undefined,background:message&&exam&&i===count?"#ffe59d":undefined}}>{!exam||peek||i<count?word:"•••"}</span>{" "}</React.Fragment>)}</div>
+    <h2>Ayat {index+1} {earned.has(index)?"⭐":""}</h2>{exam&&<p>⭐ {earned.size} dari {surah.verses.length} ayat berhasil dibaca</p>}{exam&&heard&&<p>Terdengar: <span lang="ar" dir="rtl">{heard}</span></p>}<div className="early-glyph arabic" dir="rtl" lang="ar">{words.map((word,i)=><React.Fragment key={i}><span style={{color:exam&&i<count?"#28663c":undefined,background:message&&exam&&i===count?"#ffe59d":undefined}}>{!exam||peek||i<count?word:"•••"}</span>{" "}</React.Fragment>)}</div>
     <div className="early-controls"><button disabled={!ready} onClick={()=>play(true)}>Dengar Ayat</button>
-    {exam&&<>{Speech&&<button disabled={!active&&count===words.length} aria-pressed={active} onClick={active?stop:listen}>{active?"🔴 Akhiri menyimak":"🎙 Mulai menyimak"}</button>}
+    {exam&&<>{Speech&&<button disabled={!active&&count===words.length} aria-pressed={active} onClick={active?()=>{stop();reveal(confirmed.current);}:listen}>{active?"🔴 Akhiri menyimak":"🎙 Mulai menyimak"}</button>}
     <button onClick={()=>{stop();helped();setPeek(!peek);}}>Intip Ayat</button><button disabled={count===words.length} onClick={()=>{stop();helped();reveal(count+1);}}>Buka satu kata</button></>}
     <button disabled={exam&&(count!==words.length||active)} onClick={exam?next:()=>{reset();verseAt((index+1)%surah.verses.length);}}>{exam&&index+1===surah.verses.length?"Rekap bintang":"Ayat berikutnya →"}</button></div>
     {!ready&&<p>Guru dapat menandai batas ayat di tab Guru / Mentor. Audio surat lengkap sudah tersedia.</p>}

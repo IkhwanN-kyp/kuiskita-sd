@@ -1,6 +1,6 @@
 export function normalizeArabic(text) {
   return text.normalize("NFKC").replace(/[أإآٱ]/gu,"ا").replace(/ى/gu,"ي")
-    .replace(/[ـ\p{M}]/gu,"").replace(/[^\p{L}\s]/gu,"").trim();
+    .replace(/ٰ/gu,"ا").replace(/ىا/gu,"ا").replace(/[ـ\p{M}]/gu,"").replace(/\p{P}/gu," ").replace(/[^\p{L}\s]/gu,"").trim();
 }
 
 export function similarity(a,b) {
@@ -19,12 +19,22 @@ export function similarity(a,b) {
 
 export function matchVerse(words,transcript,start=0){
   let currentWordIndex=start;
-  for(const token of normalizeArabic(transcript).split(/\s+/).filter(Boolean)){
-    if(currentWordIndex===words.length) break;
-    const score=similarity(words[currentWordIndex],token);
-    const skipped=words.slice(currentWordIndex+1).some(word=>similarity(word,token)===1);
-    if(score<0.55 || (skipped && score<1)) return {currentWordIndex,retry:true};
-    currentWordIndex++;
+  const tokens=normalizeArabic(transcript).split(/\s+/).filter(Boolean);
+  const expected=words.map(normalizeArabic);
+  let retry=false;
+  for(let i=0;i<tokens.length && currentWordIndex<words.length;i++){
+    const token=tokens[i], word=expected[currentWordIndex];
+    if(tokens[i+1] && token+tokens[i+1]===word){
+      i++;currentWordIndex++;retry=false;continue;
+    }
+    if(expected[currentWordIndex+1] && token===word+expected[currentWordIndex+1]){
+      currentWordIndex+=2;retry=false;continue;
+    }
+    if(token!==word && expected.slice(0,currentWordIndex).includes(token))continue;
+    const skipped=token!==word && expected.slice(currentWordIndex+1).includes(token);
+    if(!skipped && similarity(word,token)>=0.55){
+      currentWordIndex++;retry=false;
+    }else retry=true;
   }
-  return {currentWordIndex,retry:false};
+  return {currentWordIndex,retry};
 }
