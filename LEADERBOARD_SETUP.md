@@ -16,3 +16,5 @@ Tanpa konfigurasi Supabase, profil dan nilai disimpan di localStorage browser ma
 - Jangan minta nama lengkap, foto wajah, nomor telepon, atau alamat siswa.
 - Leaderboard publik hanya contoh kompetisi santai. API anonymous insert bisa dimanipulasi, jadi **belum anti-cheat**. Untuk kompetisi resmi gunakan login, verifikasi skor server, moderasi nama, dan pembatasan request.
 - Penghapusan data publik dan kebijakan privasi perlu disiapkan sebelum digunakan secara luas.
+
+Untuk tabel yang sudah ada, jalankan `supabase/migrations/20261129_tk_grades.sql` di SQL Editor agar nilai profil TK A dan TK B dapat masuk ke papan peringkat bersama.

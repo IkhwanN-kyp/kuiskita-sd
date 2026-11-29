@@ -4,7 +4,7 @@ create table if not exists public.scores (
  player_id uuid not null,
  nickname text not null check (char_length(nickname) between 2 and 24),
  avatar text not null check (char_length(avatar) <= 16),
- grade text not null check (grade in ('1','2','3','4','5','6')),
+ grade text not null check (grade in ('TK A','TK B','1','2','3','4','5','6')),
  subject text not null check (subject in ('arabic','ipa')),
  correct integer not null check (correct between 0 and 100),
  total integer not null check (total between 1 and 100 and correct <= total),
