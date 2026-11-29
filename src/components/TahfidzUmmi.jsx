@@ -81,9 +81,23 @@ function Practice({surah,profile,mentor,token,setToken}){
       reveal(preview);
       if(base===words.length)stop();
     };
-    r.onerror=()=>{if(recognition.current===r){stop();say("Mikrofon belum bisa menyimak. Coba lagi atau buka kata secara manual.");}};
-    r.onend=()=>{if(recognition.current===r){recognition.current=null;mic(false);reveal(base);}};
-    try{r.start();mic(true);}catch{stop();say("Gunakan tombol Buka satu kata.");}
+    r.onerror=event=>{
+      if(recognition.current!==r)return;
+      stop();reveal(base);
+      const errors={
+        "not-allowed":"Izin mikrofon diblokir. Buka izin situs untuk KuisKita, izinkan mikrofon, lalu ketuk Mulai menyimak lagi.",
+        "service-not-allowed":"Browser memblokir layanan pengenal suara. Buka KuisKita langsung di browser perangkat dan coba lagi.",
+        "audio-capture":"Mikrofon tidak tersedia. Periksa mikrofon perangkat atau pilih mikrofon lain.",
+        "network":"Layanan pengenal suara tidak terhubung. Periksa internet, lalu coba lagi.",
+        "no-speech":"Belum terdengar bacaan. Ketuk Mulai menyimak lagi dan baca ayat dekat mikrofon.",
+        "language-not-supported":"Layanan suara pada perangkat ini belum mendukung bahasa Arab. Coba browser lain atau buka satu kata."
+      };
+      say(errors[event.error] ?? "Penyimakan terhenti. Ketuk Mulai menyimak untuk mencoba lagi.");
+    };
+    r.onend=()=>{if(recognition.current===r){recognition.current=null;mic(false);reveal(base);say("Sesi menyimak selesai. Ketuk Mulai menyimak untuk melanjutkan.");}};
+    r.onstart=()=>{if(recognition.current===r){mic(true);say("Mikrofon aktif. Silakan baca ayat ini.");}};
+    try{r.start();say("Menunggu mikrofon. Izinkan jika browser meminta akses.");}
+    catch{stop();say("Mikrofon gagal dimulai. Buka halaman ini langsung di browser dan coba lagi.");}
   }
   async function play(segment){
     stop();const player=audio.current;end.current=segment?times.endTime:null;
@@ -115,11 +129,11 @@ function Practice({surah,profile,mentor,token,setToken}){
     <div className="early-controls">{["Talaqqi · Dengar & Tirukan","Uji Hafalan"].map((label,i)=><button key={label} aria-pressed={exam===Boolean(i)} onClick={()=>{reset();verseAt(0);assist(new Set());setExam(Boolean(i));}}>{label}</button>)}</div>
     <h2>Ayat {index+1}</h2><div className="early-glyph arabic" dir="rtl" lang="ar">{words.map((word,i)=><React.Fragment key={i}><span style={{color:exam&&i<count?"#28663c":undefined,background:message&&exam&&i===count?"#ffe59d":undefined}}>{!exam||peek||i<count?word:"•••"}</span>{" "}</React.Fragment>)}</div>
     <div className="early-controls"><button disabled={!ready} onClick={()=>play(true)}>Dengar Ayat</button>
-    {exam&&<>{Speech&&<button disabled={count===words.length} aria-pressed={active} onClick={active?stop:listen}>{active?"🔴 Akhiri menyimak":"🎙 Mulai menyimak"}</button>}
+    {exam&&<>{Speech&&<button disabled={!active&&count===words.length} aria-pressed={active} onClick={active?stop:listen}>{active?"🔴 Akhiri menyimak":"🎙 Mulai menyimak"}</button>}
     <button onClick={()=>{stop();helped();setPeek(!peek);}}>Intip Ayat</button><button disabled={count===words.length} onClick={()=>{stop();helped();reveal(count+1);}}>Buka satu kata</button></>}
     <button disabled={exam&&(count!==words.length||active)} onClick={exam?next:()=>{reset();verseAt((index+1)%surah.verses.length);}}>{exam&&index+1===surah.verses.length?"Rekap bintang":"Ayat berikutnya →"}</button></div>
     {!ready&&<p>Guru dapat menandai batas ayat di tab Guru / Mentor. Audio surat lengkap sudah tersedia.</p>}
-    {exam&&!Speech&&<p>Browser ini belum bisa menyimak suara. Ketuk Buka satu kata sambil membaca.</p>}
+    {exam&&!Speech&&<p>Pengenal suara tidak tersedia di browser ini. Buka tautan KuisKita langsung di Chrome atau Safari, pilih Uji Hafalan, lalu izinkan mikrofon. Di sini kamu bisa memakai Buka satu kata.</p>}
     <p role="status">{message}</p>
     {stars>0&&<dialog open className="ummi-dialog result"><h2>Surat {surah.name} selesai!</h2><StarRecap stars={stars}/><p>{stars} bintang · {surah.verses.length-help.size} ayat tanpa bantuan</p><button className="primary" onClick={()=>{reset();verseAt(0);assist(new Set());finish(0);}}>Latihan lagi</button></dialog>}
   </article>;
